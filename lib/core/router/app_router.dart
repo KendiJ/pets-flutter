@@ -1,4 +1,5 @@
 // lib/core/router/app_router.dart
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../features/auth/presentation/auth_controller.dart';
@@ -8,12 +9,21 @@ import '../../features/pets/presentation/home_screen.dart';
 import '../../features/pets/presentation/category_pets_screen.dart';
 
 final goRouterProvider = Provider<GoRouter>((ref) {
-  final authState = ref.watch(authControllerProvider);
+  final authNotifier = ValueNotifier<AsyncValue<dynamic>>(
+    ref.read(authControllerProvider),
+  );
+
+  ref.listen(authControllerProvider, (_, next) {
+    authNotifier.value = next;
+  });
+
+  ref.onDispose(authNotifier.dispose);
 
   return GoRouter(
     initialLocation: '/login',
+    refreshListenable: authNotifier,
     redirect: (context, state) {
-      final isLoggedIn = authState.value != null;
+      final isLoggedIn = authNotifier.value.value != null;
       final isAuthRoute = state.matchedLocation == '/login' ||
           state.matchedLocation == '/register';
 
